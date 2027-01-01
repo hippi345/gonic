@@ -98,7 +98,7 @@ func (c *Controller) ServeGetMusicDirectory(r *http.Request) *spec.Response {
 	err = c.dbc.
 		Scopes(spec.LoadTrackByFolder(user.ID)).
 		Where("album_id=?", id.Value).
-		Order("tracks.tag_disc_number, tracks.tag_track_number").
+		Order("coalesce(tracks.tag_disc_number, 0), tracks.tag_track_number").
 		Order("filename").
 		Find(&childTracks).
 		Error

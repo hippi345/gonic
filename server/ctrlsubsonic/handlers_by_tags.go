@@ -126,7 +126,7 @@ func (c *Controller) ServeGetAlbum(r *http.Request) *spec.Response {
 	if err := c.dbc.
 		Scopes(spec.LoadTrackByTags(user.ID)).
 		Where("album_id=?", id.Value).
-		Order("tracks.tag_disc_number, tracks.tag_track_number").
+		Order("coalesce(tracks.tag_disc_number, 0), tracks.tag_track_number").
 		Find(&tracks).Error; err != nil {
 		return spec.NewError(0, "find album tracks: %v", err)
 	}
