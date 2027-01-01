@@ -781,13 +781,17 @@ func getSimilarSongsFromArtist(c *Controller, id specid.ID, params params.Params
 		return nil, spec.NewError(0, "find artist: %v", err)
 	}
 
-	similarArtists, err := c.lastFMClient.ArtistGetSimilar(artist.Name)
+	return getSimilarSongsForArtistName(c, artist.Name, params, user, count)
+}
+
+func getSimilarSongsForArtistName(c *Controller, artistName string, params params.Params, user *db.User, count int) ([]*spec.TrackChild, *spec.Response) {
+	similarArtists, err := c.lastFMClient.ArtistGetSimilar(artistName)
 	if err != nil {
 		log.Printf("error fetching artist info from lastfm: %v", err)
 		return nil, spec.NewResponse()
 	}
 	if len(similarArtists.Artists) == 0 {
-		return nil, spec.NewError(0, "no similar artist found for: %v", artist.Name)
+		return nil, spec.NewError(0, "no similar artist found for: %v", artistName)
 	}
 
 	artistNames := make([]string, len(similarArtists.Artists))
@@ -810,7 +814,7 @@ func getSimilarSongsFromArtist(c *Controller, id specid.ID, params params.Params
 		return nil, spec.NewError(0, "error finding tracks: %v", err)
 	}
 	if len(tracks) == 0 {
-		return nil, spec.NewError(70, "no similar song could be match with collection in database: %v", artist.Name)
+		return nil, spec.NewError(70, "no similar song could be match with collection in database: %v", artistName)
 	}
 
 	trackChildren := make([]*spec.TrackChild, len(tracks))
@@ -837,6 +841,16 @@ func getSimilarSongsFromAlbum(c *Controller, id specid.ID, params params.Params,
 	}
 	if err != nil {
 		return nil, spec.NewError(0, "find album: %v", err)
+	}
+
+	if len(album.Tracks) == 0 {
+		var childAlbums int
+		if err := c.dbc.Model(&db.Album{}).Where("parent_id=?", album.ID).Count(&childAlbums).Error; err != nil {
+			return nil, spec.NewError(0, "count child albums: %v", err)
+		}
+		if childAlbums > 0 {
+			return getSimilarSongsForArtistName(c, album.RightPath, params, user, count)
+		}
 	}
 
 	var similarTracks lastfm.SimilarTracks

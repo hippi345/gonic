@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<lfm status="ok">
+    <similarartists artist="artist-a">
+        <artist>
+            <name>artist-b</name>
+            <streamable>0</streamable>
+        </artist>
+    </similarartists>
+</lfm>
